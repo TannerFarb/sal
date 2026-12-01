@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>סל — מתכנן ארוחות</title>
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <header class="topbar">
@@ -15,7 +15,10 @@
         <p data-i18n="tagline"></p>
       </div>
     </div>
-    <button type="button" class="ghost" id="langToggle" data-i18n="langSwitch">English</button>
+    <div class="top-actions">
+      <button type="button" class="ghost" id="feedbackBtn" data-i18n="feedback" hidden>משוב</button>
+      <button type="button" class="ghost" id="langToggle" data-i18n="langSwitch">English</button>
+    </div>
   </header>
 
   <div class="layout">
@@ -113,6 +116,7 @@
       <div id="tab-list" class="tabpanel" hidden></div>
       <div id="tab-stores" class="tabpanel" hidden></div>
       <p class="disclaimer" id="priceSource"></p>
+      <p class="disclaimer"><a href="#" id="privacyLink" data-i18n="privacy">פרטיות</a></p>
     </main>
   </div>
 
@@ -121,12 +125,14 @@
     <div id="modalBody"></div>
   </dialog>
 
-  <script src="js/i18n.js?v=3"></script>
-  <script src="data/branches.js?v=3"></script>
-  <script src="data/prices.js?v=3"></script>
-  <script src="js/data.js?v=3"></script>
-  <script src="js/recipes_he.js?v=3"></script>
-  <script src="js/planner.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/config.js?v=4"></script>
+  <script src="js/i18n.js?v=4"></script>
+  <script src="data/branches.js?v=4"></script>
+  <script src="data/prices.js?v=4"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/recipes_he.js?v=4"></script>
+  <script src="js/planner.js?v=4"></script>
+  <script src="js/extras.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

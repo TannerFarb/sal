@@ -18,6 +18,8 @@
   // The amount is isolated as left-to-right; a unit suffix ("/kg", "לק״ג") follows in the page's direction.
   const money = (n, suffix) => `<bdi dir="ltr">${ils(n)}</bdi>${suffix || ''}`;
   const he = () => I18N.lang === 'he';
+  // Anonymous usage events (no-op unless statistics are configured in js/config.js).
+  const track = (name, detail) => { if (window.SAL_TRACK) window.SAL_TRACK(name, detail); };
 
   // Name in the current language, plus the other language as a small hint in English mode
   // (Hebrew names help English speakers find items on the shelf).
@@ -230,6 +232,11 @@
     if (!(await ensurePrices(state.settings))) return;
     renderPriceSource();
     generate();
+    const s = state.settings;
+    track('plan-built', BR && BR.cities[s.city] ? (BR.cities[s.city].en || s.city) : 'default');
+    track('kashrut', s.kosher);
+    track('diet', s.diet + (s.glutenFree ? '+gf' : '') + (s.dairyFree ? '+df' : ''));
+    track('people', String(s.people));
   });
   // New city: show its branches, pre-select the biggest branch of each chain, and tick every chain there.
   $('#citySelect').addEventListener('change', () => {
@@ -254,6 +261,7 @@
   }
   $('#langToggle').addEventListener('click', () => {
     I18N.setLang(he() ? 'en' : 'he');
+    track('language', I18N.lang);
     applyLanguage();
   });
 
@@ -411,8 +419,9 @@
 
     const text = shoppingText(r);
     $('#waList').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+    $('#waList').onclick = () => track('list-shared', 'whatsapp');
     $('#copyList').onclick = async () => {
-      try { await navigator.clipboard.writeText(text); $('#copyList').textContent = t('copied'); }
+      try { await navigator.clipboard.writeText(text); $('#copyList').textContent = t('copied'); track('list-shared', 'copy'); }
       catch (e) { $('#copyList').textContent = t('copyFailed'); }
     };
     $('#tab-list').querySelectorAll('[data-check]').forEach(el => el.addEventListener('change', () => {
@@ -450,6 +459,7 @@
   // ---------- Modals ----------
   const modal = $('#modal');
   function openRecipe(rid) {
+    track('recipe-opened', rid);
     const rc = RECIPE[rid];
     const s = state.result.settings;
     const scale = s.people / 4;
@@ -485,6 +495,7 @@
         </button>`).join('') : `<p>${t('noAlternatives')}</p>`}`;
     $('#modalBody').querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
       state.result = SAL.replaceSlot(state.result, i, b.dataset.pick);
+      track('meal-swapped');
       save(); render(); modal.close();
     });
     modal.showModal();
@@ -497,11 +508,29 @@
     if (sb) return openSwap(parseInt(sb.dataset.swap, 10));
     const tab = e.target.closest('[data-tab]');
     if (tab) {
+      track('tab', tab.dataset.tab);
       document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b === tab)));
       for (const name of ['plan', 'list', 'stores']) $('#tab-' + name).hidden = name !== tab.dataset.tab;
     }
   });
   modal.addEventListener('click', e => { if (e.target === modal) modal.close(); });
+
+  // Settings summary attached to feedback (only if the user leaves the box ticked). No personal data.
+  window.SAL_APP = {
+    context() {
+      const s = state.settings;
+      const r = state.result && !state.result.error ? state.result : null;
+      return JSON.stringify({
+        lang: I18N.lang,
+        city: BR && BR.cities[s.city] ? BR.cities[s.city].he : undefined,
+        branches: s.branches, chains: s.stores, mode: s.shopMode,
+        people: s.people, budget: s.budget, total: r ? Math.round(r.total) : undefined,
+        meals: s.meals, kosher: s.kosher, shabbat: s.shabbat, diet: s.diet,
+        glutenFree: s.glutenFree, dairyFree: s.dairyFree, allergies: s.allergies, style: s.style,
+        dataDate: liveInfo ? liveInfo.generated : 'sample',
+      });
+    },
+  };
 
   // ---------- Boot ----------
   (async function boot() {
