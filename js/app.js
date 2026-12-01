@@ -54,9 +54,11 @@
     if (p.unit === 'bunch') return t('bunch', Math.ceil(qty - 1e-9));
     return String(Math.ceil(qty - 1e-9));
   }
-  function fmtPack(p) {
-    if (p.unit === 'pcs' || p.unit === 'bunch') return p.pack > 1 ? t('packOf', p.pack) : t('each');
-    return fmtQty(p, p.pack);
+  // size = the real package size when known (live prices), else Sal's standard pack.
+  function fmtPack(p, size) {
+    size = size || p.pack;
+    if (p.unit === 'pcs' || p.unit === 'bunch') return size > 1 ? t('packOf', size) : t('each');
+    return fmtQty(p, size);
   }
   function kosherBadge(rid) {
     const info = INFO[rid];
@@ -126,12 +128,16 @@
         live.stores[f.chain] = { name: BR.chains[f.chain].name, he: BR.chains[f.chain].he, branchId: String(f.id), branch: b.name || '', fetched: f.fetched };
         for (const [pid, m] of Object.entries(f.prices)) (live.prices[pid] = live.prices[pid] || {})[f.chain] = m;
       }
-      // Ingredients a branch's file lacks: estimate from the other chosen branches, else the sample price.
+      // Ingredients a branch's file lacks: estimate from the other chosen branches, else from the
+      // nationwide median. Never estimate items none of the chains sells (e.g. pork, shrimp): leaving
+      // them unpriced makes the planner drop recipes that need them.
       for (const p of PRODUCTS) {
+        if (p.k === 0) continue;
         const byChain = live.prices[p.id] = live.prices[p.id] || {};
         const known = Object.values(byChain).map(m => m.price).sort((a, b) => a - b);
         const n = known.length;
-        const est = n ? (n % 2 ? known[(n - 1) / 2] : (known[n / 2 - 1] + known[n / 2]) / 2) : p.base;
+        const est = n ? (n % 2 ? known[(n - 1) / 2] : (known[n / 2 - 1] + known[n / 2]) / 2) : (BR.medians || {})[p.id];
+        if (est === undefined) continue;
         for (const cid of Object.keys(live.stores)) if (!byChain[cid]) byChain[cid] = { price: Math.round(est * 100) / 100, estimated: true };
       }
       window.SAL_DATA.applyLive(live);
@@ -362,7 +368,7 @@
   }
 
   function buyText(p, l) {
-    return p.w ? fmtQty(p, l.qty) : `${l.packs} × ${fmtPack(p)}`;
+    return l.weighted ? fmtQty(p, l.qty) : `${l.packs} × ${fmtPack(p, l.packSize)}`;
   }
 
   function shoppingText(r) {
@@ -395,16 +401,16 @@
         const p = PRODUCT[l.pid];
         if (p.cat !== lastCat) { html += `<tr class="cat"><td colspan="5">${t('cat_' + p.cat)}</td></tr>`; lastCat = p.cat; }
         const done = state.checked[l.pid];
-        const left = !p.w && l.leftover > 0.5 ? `<div class="leftover">${t('leftover', { x: fmtQty(p, l.leftover) })}</div>` : '';
+        const left = !l.weighted && l.leftover > 0.5 ? `<div class="leftover">${t('leftover', { x: fmtQty(p, l.leftover) })}</div>` : '';
         const info = (PRICE_INFO[l.pid] || {})[l.store];
         const real = info && info.item
-          ? `<div class="real-item" title="${esc(t('barcode'))} ${esc(info.code)}"><span class="he">${esc(info.item)}</span> · ${money(info.itemPrice, info.weighted ? t('perKg') : '')}</div>`
+          ? `<div class="real-item" title="${esc(t('barcode'))} ${esc(info.code)}"><span class="he">${esc(info.item)}</span></div>`
           : info && info.estimated ? `<div class="real-item"><i>${t('est')}</i> — ${t('estNotFound')}</div>` : '';
         html += `<tr class="${done ? 'done' : ''}">
           <td><input type="checkbox" data-check="${l.pid}" ${done ? 'checked' : ''} aria-label="${esc(nameOf(p))}"></td>
           <td>${withHint(p)}${p.ctrl ? ` <span class="badge tag" title="${esc(t('controlled'))}">${t('controlledShort')}</span>` : ''}${real}</td>
           <td>${buyText(p, l)}${left}</td>
-          <td class="num">${money(l.price, p.w ? t('perKg') : '')}</td>
+          <td class="num">${money(l.unitPrice, l.weighted ? t('perKg') : '')}</td>
           <td class="num">${money(l.cost)}</td></tr>`;
       }
       html += `</tbody></table></div>`;

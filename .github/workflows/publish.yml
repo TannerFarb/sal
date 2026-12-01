@@ -53,7 +53,9 @@ jobs:
           if [ "$n" -lt 300 ]; then echo "::error::Only $n branch files - a chain's site may be blocking or down"; exit 1; fi
 
       - name: Run tests
-        run: node test/planner.test.js
+        run: |
+          node test/planner.test.js
+          node test/live.test.js
 
       - name: Assemble the site
         run: |

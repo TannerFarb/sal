@@ -5,6 +5,7 @@
 (function (g) {
   'use strict';
   const { STORES, PRODUCTS, PRICES, RECIPES } = g.SAL_DATA;
+  const PRICE_INFO = g.SAL_DATA.PRICE_INFO || {};
 
   const PRODUCT = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));
   const RECIPE = Object.fromEntries(RECIPES.map(r => [r.id, r]));
@@ -36,7 +37,7 @@
     dairyFree: false,
     allergies: { nuts: false, sesame: false, egg: false, soy: false },
     kosher: 'kosher',           // none | kosher | mehadrin
-    shabbat: true,
+    shabbat: false,
     style: 'balanced',          // balanced | cheapest
     maxRepeat: 2,
     exclude: [],                // product ids the household doesn't eat
@@ -94,6 +95,7 @@
     const noCookBreakfasts = allowed.filter(r => r.meal === 'breakfast' && r.noCook).map(r => r.id);
     const shabbatDinners = allowed.filter(r => r.shabbatDinner).map(r => r.id);
     const shabbatLunches = allowed.filter(r => r.shabbatLunch).map(r => r.id);
+    const quickMains = allowed.filter(r => r.meal === 'main' && r.time <= 30).map(r => r.id);
 
     const slots = [];
     DAYS.forEach((d, day) => {
@@ -102,9 +104,15 @@
         let pool = meal === 'breakfast' ? breakfasts : mains;
         let note = null;
         // note = a message code; the UI translates it
-        if (s.shabbat && day === 5 && meal === 'dinner' && shabbatDinners.length) { pool = shabbatDinners; note = 'shabbatDinner'; }
-        if (s.shabbat && day === 6 && meal === 'lunch' && shabbatLunches.length) { pool = shabbatLunches; note = 'shabbatLunch'; }
-        if (s.shabbat && day === 6 && meal === 'breakfast' && noCookBreakfasts.length) { pool = noCookBreakfasts; note = 'shabbatBreakfast'; }
+        // If no Shabbat recipe fits the settings, keep the normal pool but say so (never silently).
+        const shabbatSlot = (list, code) => {
+          if (list.length) { pool = list; note = code; } else note = 'shabbatNoMatch';
+        };
+        if (s.shabbat && day === 5 && meal === 'dinner') shabbatSlot(shabbatDinners, 'shabbatDinner');
+        if (s.shabbat && day === 6 && meal === 'lunch') shabbatSlot(shabbatLunches, 'shabbatLunch');
+        if (s.shabbat && day === 6 && meal === 'breakfast') shabbatSlot(noCookBreakfasts, 'shabbatBreakfast');
+        // Saturday dinner: cooked only after Shabbat ends, so offer quick dishes (30 minutes or less).
+        if (s.shabbat && day === 6 && meal === 'dinner' && quickMains.length) { pool = quickMains; note = 'motzeiShabbat'; }
         slots.push({ day, meal, pool, note });
       }
     });
@@ -120,16 +128,49 @@
         needs[pid] = (needs[pid] || 0) + qty * scale;
       }
     }
-    if (s.shabbat && s.meals.dinner && challahAllowed(s)) {
-      needs.challah = (needs.challah || 0) + Math.max(1, Math.round(s.people / 4));
+    // Lechem mishneh: two whole challot per Shabbat meal (three for big households).
+    if (s.shabbat && challahAllowed(s)) {
+      const meals = (s.meals.dinner ? 1 : 0) + (s.meals.lunch ? 1 : 0);
+      if (meals) needs.challah = (needs.challah || 0) + meals * (s.people > 8 ? 3 : 2);
     }
     return needs;
   }
 
-  function lineCost(p, qty, price) {
-    if (p.w) return { packs: qty / 1000, cost: price * qty / 1000 };
-    const packs = Math.ceil(qty / p.pack - 1e-9);
-    return { packs, cost: packs * price };
+  // What you actually buy at one store. With live prices this is the real product matched
+  // in that branch (its own pack size and shelf price); otherwise Sal's standard pack.
+  function packAt(p, sid) {
+    const price = PRICES[p.id][sid];
+    if (price === undefined) return null;
+    const info = PRICE_INFO[p.id] && PRICE_INFO[p.id][sid];
+    if (info && !info.estimated && info.itemPrice) {
+      if (info.weighted) return { weighted: true, perKg: info.itemPrice };
+      if (info.itemSize) return { size: info.itemSize, price: info.itemPrice };
+    }
+    if (p.w) return { weighted: true, perKg: price };
+    return { size: p.pack, price, estimated: !!(info && info.estimated) };
+  }
+  const isEstimated = (pid, sid) => !!(PRICE_INFO[pid] && PRICE_INFO[pid][sid] && PRICE_INFO[pid][sid].estimated);
+
+  function lineCost(p, qty, sid) {
+    const k = packAt(p, sid);
+    if (!k) return null;
+    if (k.weighted) return { weighted: true, packs: qty / 1000, unitPrice: k.perKg, cost: k.perKg * qty / 1000, leftover: 0 };
+    const packs = Math.ceil(qty / k.size - 1e-9);
+    return { packs, packSize: k.size, unitPrice: k.price, cost: packs * k.price, leftover: packs * k.size - qty };
+  }
+
+  // Cheapest store for one item among `stores`. Real prices win over estimates: an estimated
+  // price is only used when no chosen store has a real one.
+  function cheapest(p, qty, stores) {
+    let best = null, bestEst = null;
+    for (const sid of stores) {
+      const c = lineCost(p, qty, sid);
+      if (!c) continue;
+      const pick = Object.assign({ sid }, c);
+      if (isEstimated(p.id, sid)) { if (!bestEst || c.cost < bestEst.cost) bestEst = pick; }
+      else if (!best || c.cost < best.cost) best = pick;
+    }
+    return best || bestEst;
   }
 
   // Returns { total, lines, storeTotals, chosenStore, pantrySaved }
@@ -138,30 +179,21 @@
     let pantrySaved = 0;
     const pids = Object.keys(needs);
 
-    function cheapest(pid, stores) {
-      let best = null;
-      for (const sid of stores) {
-        const pr = PRICES[pid][sid];
-        if (pr !== undefined && (best === null || pr < best.price)) best = { sid, price: pr };
-      }
-      return best;
-    }
-
-    // In single-store mode, pick the selected store with the lowest basket total.
-    // Items that store doesn't carry fall back to the cheapest other selected store.
-    let chosenStore = null;
+    // Basket total at each chosen store. "missing" counts items the store has no real price for
+    // (not carried, or only estimated); those are priced at the cheapest other store.
     const storeTotals = {};
     for (const sid of s.stores) {
       let t = 0, missing = 0;
       for (const pid of pids) {
         if (s.pantry.includes(pid)) continue;
         const p = PRODUCT[pid];
-        let pr = PRICES[pid][sid];
-        if (pr === undefined) { missing++; const c = cheapest(pid, s.stores); pr = c ? c.price : 1e6; }
-        t += lineCost(p, needs[pid], pr).cost;
+        let c = PRICES[pid][sid] !== undefined && !isEstimated(pid, sid) ? lineCost(p, needs[pid], sid) : null;
+        if (!c) { missing++; c = cheapest(p, needs[pid], s.stores); }
+        t += c ? c.cost : 1e6;
       }
       storeTotals[sid] = { total: t, missing };
     }
+    let chosenStore = null;
     if (s.shopMode === 'single') {
       chosenStore = s.stores.slice().sort((a, b) =>
         (storeTotals[a].missing - storeTotals[b].missing) || (storeTotals[a].total - storeTotals[b].total))[0];
@@ -172,38 +204,29 @@
       const p = PRODUCT[pid];
       const qty = needs[pid];
       let pick = null;
-      if (chosenStore && PRICES[pid][chosenStore] !== undefined) pick = { sid: chosenStore, price: PRICES[pid][chosenStore] };
-      else pick = cheapest(pid, s.stores);
+      if (chosenStore && PRICES[pid][chosenStore] !== undefined) pick = Object.assign({ sid: chosenStore }, lineCost(p, qty, chosenStore));
+      else pick = cheapest(p, qty, s.stores);
       if (!pick) { lines.push({ pid, qty, missing: true, cost: 0 }); total += 1e6; continue; }
-      const { packs, cost } = lineCost(p, qty, pick.price);
       const inPantry = s.pantry.includes(pid);
-      const leftover = p.w ? 0 : packs * p.pack - qty;
-      lines.push({ pid, qty, packs, price: pick.price, store: pick.sid, cost: inPantry ? 0 : cost, inPantry, leftover });
-      if (inPantry) pantrySaved += cost; else total += cost;
+      lines.push({
+        pid, qty, store: pick.sid, packs: pick.packs, packSize: pick.packSize, unitPrice: pick.unitPrice,
+        weighted: !!pick.weighted, estimated: isEstimated(pid, pick.sid),
+        cost: inPantry ? 0 : pick.cost, inPantry, leftover: pick.leftover,
+      });
+      if (inPantry) pantrySaved += pick.cost; else total += pick.cost;
     }
     return { total, lines, storeTotals, chosenStore, pantrySaved };
   }
 
-  // Fast path for the optimizer: in split mode each item's price is just the
-  // cheapest selected store, so precompute that once per settings object.
-  const bestPriceCache = new WeakMap();
+  // Fast path for the optimizer (split mode): cheapest store per item, without building lines.
   function planCost(recipeIds, s) {
     const needs = computeNeeds(recipeIds, s);
     if (s.shopMode === 'single') return priceNeeds(needs, s).total;
-    let best = bestPriceCache.get(s);
-    if (!best) {
-      best = {};
-      for (const p of PRODUCTS) {
-        let b = Infinity;
-        for (const sid of s.stores) { const pr = PRICES[p.id][sid]; if (pr !== undefined && pr < b) b = pr; }
-        best[p.id] = s.pantry.includes(p.id) ? 0 : b;
-      }
-      bestPriceCache.set(s, best);
-    }
     let total = 0;
     for (const pid in needs) {
-      if (best[pid] === Infinity) { total += 1e6; continue; }
-      total += lineCost(PRODUCT[pid], needs[pid], best[pid]).cost;
+      if (s.pantry.includes(pid)) continue;
+      const c = cheapest(PRODUCT[pid], needs[pid], s.stores);
+      total += c ? c.cost : 1e6;
     }
     return total;
   }

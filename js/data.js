@@ -60,15 +60,15 @@
   P('milk',        'Milk 3%',         'חלב 3%',       'dairy', 'ml', 1000, 6.9, { t: ['dairy'], ctrl: 1 });
   P('white_cheese','White cheese 5%', 'גבינה לבנה 5%','dairy', 'g', 250, 5.5,  { t: ['dairy'], ctrl: 1 });
   P('yellow_cheese','Yellow cheese',  'גבינה צהובה',  'dairy', 'g', 200, 13.9, { t: ['dairy'] });
-  P('feta',        'Bulgarian cheese','גבינה בולגרית','dairy', 'g', 250, 14.9, { t: ['dairy'] });
-  P('yogurt',      'Greek yogurt',    'יוגורט יווני', 'dairy', 'g', 500, 9.9,  { t: ['dairy'] });
+  P('feta',        'Bulgarian cheese','גבינה בולגרית','dairy', 'g', 250, 19.9, { t: ['dairy'] });
+  P('yogurt',      'Greek yogurt',    'יוגורט יווני', 'dairy', 'g', 500, 14.9,  { t: ['dairy'] });
   P('labane',      'Labaneh',         'לבנה',         'dairy', 'g', 250, 8.9,  { t: ['dairy'] });
   P('parmesan',    'Parmesan',        'פרמזן',        'dairy', 'g', 100, 16.9, { t: ['dairy'], k: 1 });
-  P('sour_cream',  'Sour cream 15%',  'שמנת חמוצה',   'dairy', 'g', 200, 5.9,  { t: ['dairy'] });
+  P('sour_cream',  'Sour cream 15%',  'שמנת חמוצה',   'dairy', 'g', 200, 2.9,  { t: ['dairy'] });
 
   // Meat & fish
   P('chicken_breast','Chicken breast','חזה עוף',      'meat', 'g', 1000, 39.9, { w: 1, t: ['meat'] });
-  P('chicken_thigh','Boneless thighs (pargit)','פרגיות','meat','g', 1000, 44.9, { w: 1, t: ['meat'] });
+  P('chicken_thigh','Boneless thighs (pargit)','פרגיות','meat','g', 1000, 59.9, { w: 1, t: ['meat'] });
   P('drumsticks',  'Chicken drumsticks','שוקיים',     'meat', 'g', 1000, 24.9, { w: 1, t: ['meat'] });
   P('ground_beef', 'Ground beef',     'בשר בקר טחון', 'meat', 'g', 500, 34.9,  { t: ['meat'] });
   P('beef_stew',   'Beef stew cubes', 'בשר לגולאש',   'meat', 'g', 1000, 79.9, { w: 1, t: ['meat'] });
@@ -175,13 +175,13 @@
       steps: ['Dice apples and bananas.', 'Toss with lemon juice to stop browning.', 'Drizzle with silan.'] },
     { id: 'avocado_salad', en: 'Avocado & Israeli salad plate', he: 'צלחת אבוקדו וסלט ישראלי', meal: 'breakfast', time: 10, noCook: true,
       ing: [['avocado', 400], ['tomato', 400], ['cucumber', 400], ['lemon', 50], ['olive_oil', 20]],
-      steps: ['Finely dice tomatoes and cucumbers; dress with olive oil, lemon and salt.', 'Slice avocado, season with salt and pepper, and serve alongside.'] },
+      steps: ['Cut tomatoes and cucumbers into pieces (on Shabbat, cut just before eating and not too fine); dress with olive oil, lemon and salt.', 'Slice avocado, season with salt and pepper, and serve alongside.'] },
 
     // ----- Mains -----
     { id: 'schnitzel', en: 'Chicken schnitzel with mashed potatoes', he: 'שניצל עוף עם פירה', meal: 'main', time: 45,
       ing: [['chicken_breast', 800], ['eggs', 2], ['breadcrumbs', 200], ['flour', 100], ['canola', 200], ['potato', 1000]],
       steps: ['Boil peeled potatoes 20 minutes; mash with a little oil, salt and pepper (no butter keeps it kosher with meat).', 'Butterfly and pound chicken breasts thin; season.', 'Dredge in flour, beaten egg, then breadcrumbs.', 'Shallow-fry 3 minutes per side until golden. Serve with the mash.'] },
-    { id: 'drumsticks_potatoes', en: 'Roast drumsticks with potatoes', he: 'שוקיים בתנור עם תפוחי אדמה', meal: 'main', time: 70, shabbatDinner: true,
+    { id: 'drumsticks_potatoes', en: 'Roast drumsticks with potatoes', he: 'שוקיים בתנור עם תפוחי אדמה', meal: 'main', time: 70, shabbatDinner: true, shabbatLunch: true,
       ing: [['drumsticks', 1200], ['potato', 1000], ['onion', 300], ['olive_oil', 40], ['garlic', 20]],
       steps: ['Heat oven to 200°C.', 'Toss drumsticks, potato wedges, onion and garlic with olive oil, paprika, salt and pepper.', 'Roast 60 minutes, turning once, until golden.'] },
     { id: 'majadra', en: 'Majadra (rice & lentils)', he: 'מג\'דרה', meal: 'main', time: 50,
@@ -220,7 +220,7 @@
     { id: 'tuna_pasta_salad', en: 'Tuna pasta salad', he: 'סלט פסטה טונה', meal: 'main', time: 20, shabbatLunch: true,
       ing: [['tuna', 640], ['pasta', 500], ['corn', 340], ['cucumber', 200], ['lemon', 50], ['olive_oil', 40]],
       steps: ['Cook pasta, rinse under cold water.', 'Mix with drained tuna, corn and diced cucumber.', 'Dress with olive oil, lemon, salt and pepper. Keeps well in the fridge.'] },
-    { id: 'stuffed_peppers', en: 'Rice-stuffed peppers', he: 'פלפלים ממולאים באורז', meal: 'main', time: 75,
+    { id: 'stuffed_peppers', en: 'Rice-stuffed peppers', he: 'פלפלים ממולאים באורז', meal: 'main', time: 75, shabbatDinner: true, shabbatLunch: true,
       ing: [['pepper', 1000], ['rice', 300], ['onion', 200], ['crushed_tom', 400], ['parsley', 1], ['canola', 30]],
       steps: ['Sauté onion, mix with raw rice, chopped parsley, salt, pepper and half the tomatoes.', 'Cut tops off peppers, remove seeds and fill ¾ full.', 'Stand in a pot, pour remaining tomatoes and water halfway up.', 'Cover and simmer 60 minutes.'] },
     { id: 'sabich', en: 'Sabich in pita', he: 'סביח', meal: 'main', time: 35,
@@ -235,16 +235,16 @@
     { id: 'chicken_soup', en: 'Chicken soup', he: 'מרק עוף', meal: 'main', time: 90, shabbatDinner: true,
       ing: [['drumsticks', 1000], ['carrot', 400], ['potato', 400], ['onion', 200], ['zucchini', 300], ['parsley', 1]],
       steps: ['Cover chicken with 3 L water, bring to a boil and skim.', 'Add whole onion, chunks of carrot, potato and zucchini.', 'Simmer 75 minutes; add parsley for the last 15. Season with salt and turmeric.'] },
-    { id: 'cholent', en: 'Cholent (Shabbat stew)', he: 'חמין', meal: 'main', time: 30, shabbatLunch: true,
-      ing: [['beef_stew', 800], ['potato', 800], ['chickpeas', 300], ['eggs', 4], ['onion', 300], ['sweet_potato', 400], ['canola', 30]],
-      steps: ['Soak chickpeas overnight.', 'Before Shabbat: brown onion and beef in a large pot; add chickpeas, potatoes, sweet potato and whole raw eggs in their shell.', 'Season with paprika, salt, pepper and a little silan or honey; cover with water.', 'Bring to a boil, then leave on a very low flame or hot plate (plata) overnight until lunch.'] },
+    { id: 'cholent', en: 'Cholent (Shabbat stew)', he: 'חמין', meal: 'main', time: 120, shabbatLunch: true,
+      ing: [['beef_stew', 800], ['potato', 800], ['chickpeas', 300], ['eggs', 4], ['onion', 300], ['sweet_potato', 400], ['silan', 30], ['canola', 30]],
+      steps: ['Soak the chickpeas overnight.', 'Before Shabbat: brown the onion and beef in a large pot, then add the chickpeas, potatoes, sweet potato and whole raw eggs in their shells.', 'Season with paprika, salt, pepper and a little silan, and cover with water.', 'Cook for at least 1–2 hours before Shabbat, until the meat is at least half-cooked.', 'Move the pot to a plata, a covered flame (blech) or a slow cooker, with enough water for the whole night, and leave until lunch.'] },
     { id: 'tofu_stirfry', en: 'Tofu & vegetable stir-fry with rice', he: 'מוקפץ טופו וירקות עם אורז', meal: 'main', time: 30,
       ing: [['tofu', 600], ['pepper', 300], ['carrot', 200], ['soy_sauce', 50], ['rice', 400], ['canola', 30]],
       steps: ['Cook rice.', 'Cube and pan-fry tofu until golden; set aside.', 'Stir-fry sliced pepper and carrot 4 minutes, return tofu, add soy sauce.', 'Serve over rice.'] },
     { id: 'chickpea_stew', en: 'Chickpea & sweet potato stew with rice', he: 'תבשיל חומוס ובטטה עם אורז', meal: 'main', time: 40,
       ing: [['chickpeas_can', 1120], ['sweet_potato', 800], ['crushed_tom', 800], ['onion', 200], ['garlic', 20], ['rice', 400], ['canola', 30]],
       steps: ['Sauté onion and garlic in oil with cumin, turmeric and paprika.', 'Add cubed sweet potato, drained chickpeas, crushed tomatoes and a cup of water.', 'Simmer covered 25 minutes until the sweet potato is soft.', 'Serve over rice.'] },
-    { id: 'roast_veg_quinoa', en: 'Roasted vegetables with quinoa', he: 'ירקות צלויים עם קינואה', meal: 'main', time: 45,
+    { id: 'roast_veg_quinoa', en: 'Roasted vegetables with quinoa', he: 'ירקות צלויים עם קינואה', meal: 'main', time: 45, shabbatDinner: true,
       ing: [['eggplant', 500], ['zucchini', 500], ['pepper', 400], ['onion', 200], ['olive_oil', 50], ['quinoa', 400], ['lemon', 50]],
       steps: ['Heat oven to 220°C. Cut vegetables into chunks, toss with olive oil and salt.', 'Roast 30 minutes, turning once.', 'Cook quinoa 15 minutes.', 'Serve vegetables over quinoa with a squeeze of lemon.'] },
     { id: 'veg_soup', en: 'Vegetable soup with rice', he: 'מרק ירקות עם אורז', meal: 'main', time: 45,
@@ -265,6 +265,7 @@
   // The exported STORES / PRICES / PRICE_INFO objects are updated in place, so every module that
   // holds a reference to them sees the new data.
   const COLORS = { shufersal: '#d11f3c', ramilevy: '#1f6fd1', carrefour: '#1c4fa0', victory: '#d1531f', osherad: '#7a3fc0', yochananof: '#13945a', tivtaam: '#b08a00' };
+  const NON_KOSHER_CHAINS = ['tivtaam']; // chains that aren't under kashrut supervision as a store
   const OUT_STORES = [];
   const OUT_PRICES = {};
   const PRICE_INFO = {}; // PRICE_INFO[productId][storeId] = the real product that was matched
@@ -277,7 +278,8 @@
   // live = { stores: { chainId: {name, he, branch, branchId, fetched} }, prices: { productId: { chainId: {price, ...} } } }
   function applyLive(live) {
     OUT_STORES.splice(0, OUT_STORES.length, ...Object.entries(live.stores).map(([id, s]) => ({
-      id, name: s.name, he: s.he, branch: s.branch, branchId: s.branchId, fetched: s.fetched, kosherStore: true, color: COLORS[id] || '#555',
+      id, name: s.name, he: s.he, branch: s.branch, branchId: s.branchId, fetched: s.fetched,
+      kosherStore: !NON_KOSHER_CHAINS.includes(id), color: COLORS[id] || '#555',
     })));
     for (const p of PRODUCTS) {
       OUT_PRICES[p.id] = {};
