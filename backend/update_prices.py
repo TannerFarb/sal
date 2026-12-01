@@ -35,6 +35,15 @@ OUT = os.path.join(ROOT, 'data')
 OUT_PRICES = os.path.join(OUT, 'prices')
 
 CHAIN_NAMES = {'shufersal': ('Shufersal', 'שופרסל'), 'ramilevy': ('Rami Levy', 'רמי לוי'), 'carrefour': ('Carrefour', 'קרפור')}
+def now_il():
+    """Current time in Israel with its UTC offset (GitHub's servers run on UTC)."""
+    try:
+        from zoneinfo import ZoneInfo
+        return dt.datetime.now(ZoneInfo('Asia/Jerusalem')).isoformat(timespec='minutes')
+    except Exception:
+        return dt.datetime.now().astimezone().isoformat(timespec='minutes')
+
+
 MIN_MATCHED = 45  # a branch must stock at least this many of the recipe ingredients to be offered
 LOCALITIES_URL = 'https://data.gov.il/api/3/action/datastore_search?resource_id=5c78e9fa-c2e2-4771-93ff-7f400a12f7ba&limit=5000'
 
@@ -123,7 +132,7 @@ def process_branch(job):
             if m:
                 m.pop('candidates', None)
                 prices[p['id']] = m
-        fetched = dt.datetime.now().isoformat(timespec='minutes')
+        fetched = now_il()
         with open(path, 'w', encoding='utf-8') as f:
             json.dump({'chain': cid, 'id': sid, 'fetched': fetched, 'items': len(items), 'prices': prices}, f, ensure_ascii=False, separators=(',', ':'))
         return {'chain': cid, 'id': sid, 'ok': True, 'items': len(items), 'matched': len(prices), 'fetched': fetched, 'secs': round(time.time() - t0, 1)}
@@ -146,7 +155,7 @@ def estimate_missing(by_chain_prices, chain_ids):
 
 
 def write_default_bundle(default_branches, cat, locs):
-    out = {'generated': dt.datetime.now().isoformat(timespec='minutes'), 'stores': {}, 'prices': {}}
+    out = {'generated': now_il(), 'stores': {}, 'prices': {}}
     for cid, sid in default_branches.items():
         path = os.path.join(OUT_PRICES, f'{cid}-{sid}.json')
         if not os.path.exists(path):
@@ -194,7 +203,7 @@ def write_catalogue(cat, locs, results, default_branches):
             if code:
                 cities[code] = locs[code]
     data = {
-        'generated': dt.datetime.now().isoformat(timespec='minutes'),
+        'generated': now_il(),
         'chains': {cid: {'name': CHAIN_NAMES[cid][0], 'he': CHAIN_NAMES[cid][1]} for cid in cat},
         'cities': cities,
         'branches': branches,
