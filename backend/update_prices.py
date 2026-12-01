@@ -78,9 +78,16 @@ def localities():
 
 
 def catalogue(chain_ids):
+    """Branch lists per chain. A chain whose site can't be reached is skipped, not fatal."""
     def fetch_for(cid):
         return lambda: chains.CHAINS[cid].branches(detailed=True)
-    return {cid: _cached_json(f'branchlist-{cid}.json', 1, fetch_for(cid)) for cid in chain_ids}
+    out = {}
+    for cid in chain_ids:
+        try:
+            out[cid] = _cached_json(f'branchlist-{cid}.json', 1, fetch_for(cid))
+        except Exception as e:
+            print(f'!! {cid}: could not get the branch list ({e}); skipping this chain', file=sys.stderr)
+    return out
 
 
 # ---------------------------------------------------------------- per-branch work (runs in worker processes)
@@ -236,9 +243,11 @@ def main():
     os.makedirs(OUT_PRICES, exist_ok=True)
     locs = localities()
     cat = catalogue(a.chains)
+    if not cat:
+        sys.exit('No chain could be reached.')
 
     jobs = []
-    for cid in a.chains:
+    for cid in cat:
         ids = sorted(cat[cid], key=int)
         if a.city:
             want = a.city.strip()
@@ -250,7 +259,7 @@ def main():
         jobs += [(cid, i, a.force) for i in ids]
     # Always include the default branches so data/prices.js stays fresh.
     for cid, sid in default_branches.items():
-        if cid in a.chains and (cid, str(sid), a.force) not in jobs:
+        if cid in cat and (cid, str(sid), a.force) not in jobs:
             jobs.append((cid, str(sid), a.force))
 
     print(f'Processing {len(jobs)} branches with {a.workers} workers...')

@@ -34,6 +34,14 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Check which price sites are reachable from here
+        continue-on-error: true
+        run: |
+          for u in https://prices.shufersal.co.il/ https://url.publishedprices.co.il/login https://prices.carrefour.co.il/ https://data.gov.il/; do
+            code=$(curl -s -o /dev/null -m 25 -w '%{http_code}' "$u" || echo "timeout")
+            echo "$u -> $code"
+          done
+
       - name: Download and match prices for every branch
         working-directory: backend
         run: python update_prices.py --workers 8
