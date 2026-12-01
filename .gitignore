@@ -1,0 +1,8 @@
+# Downloaded price files and caches (rebuilt every day)
+backend/cache/
+backend/__pycache__/
+data/prices/
+data/branches.js
+data/prices.js
+_site/
+.claude/

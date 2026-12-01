@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>סל — מתכנן ארוחות</title>
+  <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">סל</span>
+      <div>
+        <h1 data-i18n="appName">סל</h1>
+        <p data-i18n="tagline"></p>
+      </div>
+    </div>
+    <button type="button" class="ghost" id="langToggle" data-i18n="langSwitch">English</button>
+  </header>
+
+  <div class="layout">
+    <aside class="panel" id="settings">
+      <form id="settingsForm" autocomplete="off">
+        <section>
+          <h2 data-i18n="household"></h2>
+          <label class="row"><span data-i18n="people"></span> <input type="number" name="people" min="1" max="12" step="1"></label>
+          <label class="row"><span data-i18n="budget"></span> <input type="number" name="budget" min="100" max="5000" step="10"></label>
+          <input type="range" name="budgetRange" min="200" max="3000" step="10" data-i18n-aria="budgetSlider">
+        </section>
+
+        <section>
+          <h2 data-i18n="stores"></h2>
+          <label class="row" id="cityRow" hidden><span data-i18n="city"></span> <select name="city" id="citySelect"></select></label>
+          <div class="chips" id="storeChips"></div>
+          <div class="seg" role="radiogroup" data-i18n-aria="shopMode">
+            <label><input type="radio" name="shopMode" value="split"><span data-i18n="modeSplit"></span></label>
+            <label><input type="radio" name="shopMode" value="single"><span data-i18n="modeSingle"></span></label>
+          </div>
+        </section>
+
+        <section>
+          <h2 data-i18n="meals"></h2>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="meal_breakfast"><span data-i18n="breakfast"></span></label>
+            <label class="chip"><input type="checkbox" name="meal_lunch"><span data-i18n="lunch"></span></label>
+            <label class="chip"><input type="checkbox" name="meal_dinner"><span data-i18n="dinner"></span></label>
+          </div>
+        </section>
+
+        <section>
+          <h2 data-i18n="kashrut"></h2>
+          <div class="seg" role="radiogroup" data-i18n-aria="kashrut">
+            <label><input type="radio" name="kosher" value="none"><span data-i18n="kNone"></span></label>
+            <label><input type="radio" name="kosher" value="kosher"><span data-i18n="kKosher"></span></label>
+            <label><input type="radio" name="kosher" value="mehadrin"><span data-i18n="kMehadrin"></span></label>
+          </div>
+          <label class="check"><input type="checkbox" name="shabbat"> <span data-i18n="shabbat"></span> <small data-i18n="shabbatHint"></small></label>
+        </section>
+
+        <section>
+          <h2 data-i18n="diet"></h2>
+          <select name="diet">
+            <option value="none" data-i18n="dietNone"></option>
+            <option value="vegetarian" data-i18n="vegetarian"></option>
+            <option value="pescatarian" data-i18n="pescatarian"></option>
+            <option value="vegan" data-i18n="vegan"></option>
+          </select>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="glutenFree"><span data-i18n="glutenFree"></span></label>
+            <label class="chip"><input type="checkbox" name="dairyFree"><span data-i18n="dairyFree"></span></label>
+          </div>
+          <h3 data-i18n="allergies"></h3>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="allergy_nuts"><span data-i18n="nuts"></span></label>
+            <label class="chip"><input type="checkbox" name="allergy_sesame"><span data-i18n="sesame"></span></label>
+            <label class="chip"><input type="checkbox" name="allergy_egg"><span data-i18n="eggs"></span></label>
+            <label class="chip"><input type="checkbox" name="allergy_soy"><span data-i18n="soy"></span></label>
+          </div>
+        </section>
+
+        <section>
+          <h2 data-i18n="planStyle"></h2>
+          <div class="seg" role="radiogroup" data-i18n-aria="planStyle">
+            <label><input type="radio" name="style" value="balanced"><span data-i18n="balanced"></span></label>
+            <label><input type="radio" name="style" value="cheapest"><span data-i18n="cheapest"></span></label>
+          </div>
+          <label class="row"><span data-i18n="maxRepeat"></span>
+            <select name="maxRepeat"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+          </label>
+        </section>
+
+        <details>
+          <summary data-i18n="excludeTitle"></summary>
+          <div class="chips small" id="excludeChips"></div>
+        </details>
+        <details>
+          <summary data-i18n="pantryTitle"></summary>
+          <div class="chips small" id="pantryChips"></div>
+        </details>
+
+        <button type="submit" class="primary" data-i18n="build"></button>
+      </form>
+    </aside>
+
+    <main>
+      <div id="summary" class="summary"></div>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="plan" aria-selected="true" data-i18n="tabPlan"></button>
+        <button role="tab" data-tab="list" aria-selected="false" data-i18n="tabList"></button>
+        <button role="tab" data-tab="stores" aria-selected="false" data-i18n="tabStores"></button>
+      </nav>
+      <div id="tab-plan" class="tabpanel"></div>
+      <div id="tab-list" class="tabpanel" hidden></div>
+      <div id="tab-stores" class="tabpanel" hidden></div>
+      <p class="disclaimer" id="priceSource"></p>
+    </main>
+  </div>
+
+  <dialog id="modal">
+    <button class="close" aria-label="×" onclick="this.closest('dialog').close()">×</button>
+    <div id="modalBody"></div>
+  </dialog>
+
+  <script src="js/i18n.js?v=3"></script>
+  <script src="data/branches.js?v=3"></script>
+  <script src="data/prices.js?v=3"></script>
+  <script src="js/data.js?v=3"></script>
+  <script src="js/recipes_he.js?v=3"></script>
+  <script src="js/planner.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
+</body>
+</html>

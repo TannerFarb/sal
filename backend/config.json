@@ -1,0 +1,8 @@
+{
+  "_comment": "Which branch of each chain to price. Run `python update_prices.py --branches <chain> <search>` to find branch IDs.",
+  "branches": {
+    "shufersal": "45",
+    "ramilevy": "1",
+    "carrefour": "128"
+  }
+}
