@@ -26,6 +26,24 @@
   const nameOf = o => he() ? o.he : o.en;
   const withHint = o => he() ? esc(o.he) : `${esc(o.en)} <span class="he">${esc(o.he)}</span>`;
   const stepsOf = r => he() && STEPS_HE[r.id] ? STEPS_HE[r.id] : r.steps;
+  const NUT = window.SAL_NUTRITION;
+  const nutrition = rid => NUT ? NUT.perServing(RECIPE[rid], PRODUCT) : null;
+  const isFav = rid => (state.settings.favorites || []).includes(rid);
+
+  // Shopping-list order follows a typical walk through an Israeli supermarket:
+  // produce and dry goods first, refrigerated and frozen items last.
+  const AISLES = ['produce', 'bakery', 'grains', 'cans', 'oils', 'nuts', 'dairy', 'meat', 'frozen'];
+  const AISLE_OF = {
+    bread: 'bakery', pita: 'bakery', challah: 'bakery',
+    rice: 'grains', pasta: 'grains', ptitim: 'grains', quinoa: 'grains', oats: 'grains', flour: 'grains',
+    breadcrumbs: 'grains', lentils: 'grains', red_lentils: 'grains', chickpeas: 'grains', white_beans: 'grains',
+    split_peas: 'grains', thin_noodles: 'grains', sugar: 'grains',
+    crushed_tom: 'cans', tomato_paste: 'cans', corn: 'cans', chickpeas_can: 'cans', tuna: 'cans',
+    olive_oil: 'oils', canola: 'oils', tahini: 'oils', silan: 'oils', honey: 'oils', soy_sauce: 'oils',
+    walnuts: 'nuts', hummus: 'dairy', tofu: 'dairy', eggs: 'dairy',
+    tilapia: 'frozen', peas_carrots: 'frozen', shrimp: 'frozen',
+  };
+  const aisleOf = p => AISLE_OF[p.id] || (p.cat === 'pantry' ? 'grains' : p.cat);
 
   let state = { settings: structuredClone(SAL.DEFAULT_SETTINGS), result: null, checked: {} };
 
@@ -168,6 +186,33 @@
     const chip = (name, p) => `<label class="chip"><input type="checkbox" name="${name}" value="${p.id}"><span>${esc(nameOf(p))}</span></label>`;
     $('#excludeChips').innerHTML = sorted.map(p => chip('exclude', p)).join('');
     $('#pantryChips').innerHTML = sorted.map(p => chip('pantry', p)).join('');
+    renderFavorites();
+  }
+
+  // Liked and blocked dishes, each removable with a click.
+  function renderFavorites() {
+    const s = state.settings;
+    const item = (rid, kind) => `<button type="button" class="chip-btn" data-unmark="${kind}:${rid}" title="${esc(t('remove'))}">${kind === 'favorites' ? '♥' : '🚫'} ${esc(nameOf(RECIPE[rid]))} ✕</button>`;
+    const fav = (s.favorites || []).filter(rid => RECIPE[rid]);
+    const blk = (s.blocked || []).filter(rid => RECIPE[rid]);
+    $('#favChips').innerHTML = (fav.length || blk.length)
+      ? fav.map(r => item(r, 'favorites')).join('') + blk.map(r => item(r, 'blocked')).join('')
+      : `<span class="muted small">${t('noFavorites')}</span>`;
+    $('#favCount').textContent = fav.length || blk.length ? ` (${fav.length + blk.length})` : '';
+  }
+  function toggleMark(kind, rid) {
+    const s = state.settings;
+    const list = s[kind] = (s[kind] || []).slice();
+    const other = kind === 'favorites' ? 'blocked' : 'favorites';
+    const i = list.indexOf(rid);
+    if (i >= 0) list.splice(i, 1); else { list.push(rid); s[other] = (s[other] || []).filter(x => x !== rid); }
+    if (state.result) state.result.settings = Object.assign({}, state.result.settings, { favorites: s.favorites, blocked: s.blocked });
+    save();
+    renderFavorites();
+    track(kind === 'favorites' ? 'favorite' : 'block', rid);
+    // Blocking a dish that's in this week's plan means the plan needs rebuilding.
+    if (kind === 'blocked' && list.includes(rid) && state.result && state.result.slots.some(x => x.recipe === rid)) markDirty();
+    else render();
   }
 
   function renderPriceSource() {
@@ -230,6 +275,8 @@
       maxRepeat: parseInt(form.maxRepeat.value, 10) || 2,
       exclude: checkedVals('exclude'),
       pantry: checkedVals('pantry'),
+      favorites: (state.settings.favorites || []).slice(),
+      blocked: (state.settings.blocked || []).slice(),
     };
   }
 
@@ -366,13 +413,14 @@
       <div class="week">${byDay.map((items, d) => `
         <div class="day ${r.settings.shabbat && d >= 5 ? 'shabbat' : ''}">
           <h3><span>${esc(dayName(d))}</span>${he() ? '' : `<span class="he">${esc(DAYS[d].he)}</span>`}</h3>
+          ${NUT ? `<div class="day-kcal">${t('dayKcal', items.reduce((a, sl) => a + nutrition(sl.recipe).kcal, 0))}</div>` : ''}
           ${items.map(sl => {
             const rc = RECIPE[sl.recipe];
             return `<div class="meal">
               <div class="meal-label"><span>${mealLabel(sl.meal)}</span><button class="swap" data-swap="${sl.i}" title="${esc(t('swapTitle'))}">${t('swap')}</button></div>
               ${sl.note ? `<div class="meal-note">${esc(t('note_' + sl.note))}</div>` : ''}
-              <button class="recipe-link" data-recipe="${rc.id}">${esc(nameOf(rc))}${he() ? '' : `<span class="he">${esc(rc.he)}</span>`}</button>
-              <div class="meta">${r.settings.kosher !== 'none' ? kosherBadge(rc.id) : ''}<span>⏱ ${t('minutes', rc.time)}</span></div>
+              <button class="recipe-link" data-recipe="${rc.id}">${isFav(rc.id) ? '<span class="fav" aria-hidden="true">♥</span> ' : ''}${esc(nameOf(rc))}${he() ? '' : `<span class="he">${esc(rc.he)}</span>`}</button>
+              <div class="meta">${r.settings.kosher !== 'none' ? kosherBadge(rc.id) : ''}<span>⏱ ${t('minutes', rc.time)}</span>${NUT ? `<span>· ${t('kcalShort', nutrition(rc.id).kcal)}</span>` : ''}</div>
             </div>`;
           }).join('')}
         </div>`).join('')}
@@ -387,10 +435,9 @@
       if (!groups.has(l.store)) groups.set(l.store, []);
       groups.get(l.store).push(l);
     }
-    const order = ['produce', 'dairy', 'meat', 'bakery', 'pantry'];
     const coll = he() ? 'he' : 'en';
     for (const lines of groups.values()) {
-      lines.sort((a, b) => order.indexOf(PRODUCT[a.pid].cat) - order.indexOf(PRODUCT[b.pid].cat) || PRODUCT[a.pid][coll].localeCompare(PRODUCT[b.pid][coll], coll));
+      lines.sort((a, b) => AISLES.indexOf(aisleOf(PRODUCT[a.pid])) - AISLES.indexOf(aisleOf(PRODUCT[b.pid])) || PRODUCT[a.pid][coll].localeCompare(PRODUCT[b.pid][coll], coll));
     }
     return [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
   }
@@ -428,7 +475,8 @@
         <table><thead><tr><th></th><th>${t('thItem')}</th><th>${t('thBuy')}</th><th class="num">${t('thUnit')}</th><th class="num">${t('thCost')}</th></tr></thead><tbody>`;
       for (const l of lines) {
         const p = PRODUCT[l.pid];
-        if (p.cat !== lastCat) { html += `<tr class="cat"><td colspan="5">${t('cat_' + p.cat)}</td></tr>`; lastCat = p.cat; }
+        const aisle = aisleOf(p);
+        if (aisle !== lastCat) { html += `<tr class="cat"><td colspan="5">${t('aisle_' + aisle)}</td></tr>`; lastCat = aisle; }
         const done = state.checked[l.pid];
         const left = !l.weighted && l.leftover > 0.5 ? `<div class="leftover">${t('leftover', { x: fmtQty(p, l.leftover) })}</div>` : '';
         const info = (PRICE_INFO[l.pid] || {})[l.store];
@@ -450,7 +498,9 @@
         </tbody></table></div>`;
     }
     html += `<p class="disclaimer">${t('spicesNote')}</p>`;
+    html += `<div class="cart-bar" id="cartBar" aria-live="polite"></div>`;
     $('#tab-list').innerHTML = html;
+    updateCart(r);
 
     const text = shoppingText(r);
     $('#waList').href = 'https://wa.me/?text=' + encodeURIComponent(text);
@@ -462,8 +512,19 @@
     $('#tab-list').querySelectorAll('[data-check]').forEach(el => el.addEventListener('change', () => {
       state.checked[el.dataset.check] = el.checked;
       el.closest('tr').classList.toggle('done', el.checked);
+      updateCart(r);
       save();
     }));
+  }
+
+  // Running total while shopping: what's ticked off so far vs. the whole list.
+  function updateCart(r) {
+    const lines = r.pricing.lines.filter(l => !l.inPantry && !l.missing);
+    const got = lines.filter(l => state.checked[l.pid]);
+    const bar = $('#cartBar');
+    if (!bar) return;
+    bar.innerHTML = t('cartProgress', got.length, lines.length, money(got.reduce((a, l) => a + l.cost, 0)), money(r.total));
+    bar.classList.toggle('complete', got.length === lines.length && lines.length > 0);
   }
 
   function renderStores(r) {
@@ -509,6 +570,11 @@
       ${he() ? '' : `<div class="he" style="font-size:18px;text-align:end">${esc(rc.he)}</div>`}
       <p class="meta" style="flex-wrap:wrap;margin:10px 0">${kosherBadge(rid)} ${tags.map(x => `<span class="badge tag">${x}</span>`).join(' ')}
         <span>⏱ ${t('minutes', rc.time)}</span><span>· ${t('serves', s.people)}</span><span>· ${t('perServing', { x: money(SAL.recipeServingCost(rid, s)) })}</span></p>
+      <div class="recipe-actions">
+        <button type="button" class="ghost ${isFav(rid) ? 'on' : ''}" data-mark="favorites:${rid}">${isFav(rid) ? t('unfavorite') : t('favorite')}</button>
+        <button type="button" class="ghost" data-mark="blocked:${rid}">${t('block')}</button>
+      </div>
+      ${NUT ? (() => { const n = nutrition(rid); return `<p class="nutrition"><b>${t('nutritionTitle')}</b> ${t('kcalShort', n.kcal)} · ${t('protein', n.protein)} · ${t('carbs', n.carbs)} · ${t('fat', n.fat)}</p>`; })() : ''}
       <h3>${t('ingredients')}</h3>
       <ul class="ing">${rc.ing.map(([pid, q]) => `<li>${fmtQty(PRODUCT[pid], q * scale)} ${withHint(PRODUCT[pid])}</li>`).join('')}
         <li>${t('saltPepper')}</li></ul>
@@ -541,6 +607,14 @@
     if (rb) return openRecipe(rb.dataset.recipe);
     const sb = e.target.closest('[data-swap]');
     if (sb) return openSwap(parseInt(sb.dataset.swap, 10));
+    const mk = e.target.closest('[data-mark]');
+    if (mk) {
+      const [kind, rid] = mk.dataset.mark.split(':');
+      toggleMark(kind, rid);
+      return openRecipe(rid);
+    }
+    const um = e.target.closest('[data-unmark]');
+    if (um) { const [kind, rid] = um.dataset.unmark.split(':'); return toggleMark(kind, rid); }
     const tab = e.target.closest('[data-tab]');
     if (tab) {
       track('tab', tab.dataset.tab);

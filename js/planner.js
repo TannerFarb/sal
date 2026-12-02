@@ -43,6 +43,8 @@
     maxRepeat: 2,
     exclude: [],                // product ids the household doesn't eat
     pantry: [],                 // product ids already at home (not bought)
+    favorites: [],              // recipe ids the household likes (planned more often)
+    blocked: [],                // recipe ids the household never wants suggested
   };
 
   // ---------- Recipe analysis ----------
@@ -76,6 +78,7 @@
     if (s.dairyFree && t.has('dairy')) return false;
     for (const a of ['nuts', 'sesame', 'egg', 'soy']) if (s.allergies[a] && t.has(a)) return false;
     if (s.exclude.length && r.ing.some(([pid]) => s.exclude.includes(pid))) return false;
+    if (s.blocked && s.blocked.includes(r.id)) return false;
     // Every ingredient must be sold at at least one selected store.
     if (!r.ing.every(([pid]) => s.stores.some(sid => PRICES[pid][sid] !== undefined))) return false;
     return true;
@@ -276,6 +279,10 @@
       const byDay = {};
       slots.forEach((sl, i) => { (byDay[sl.day] = byDay[sl.day] || {})[sl.meal] = INFO[recipeIds[i]].kosherType; });
       for (const d in byDay) if (byDay[d].lunch === 'meat' && byDay[d].dinner === 'dairy') penalty += 80;
+    }
+    // Favourite dishes are preferred (a bonus per favourite meal, still limited by maxRepeat).
+    if (s.favorites && s.favorites.length) {
+      for (const rid of recipeIds) if (s.favorites.includes(rid)) penalty -= s.style === 'cheapest' ? 4 : 25;
     }
     const over = Math.max(0, cost - s.budget);
     const costTerm = s.style === 'cheapest' ? cost + over * 2 : cost * 0.15 + over * 5;

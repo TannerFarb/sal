@@ -149,6 +149,16 @@ main.stale .week, main.stale .tabpanel table, main.stale .compare { opacity: .45
   td, th { padding: 7px 8px; }
 }
 .hint { display: block; color: var(--muted); font-size: 11px; margin-top: 6px; line-height: 1.35; }
+.chip-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+.chip-btn:hover { border-color: var(--warn); color: var(--warn); }
+.fav { color: #d6336c; }
+.day-kcal { font-size: 11px; color: var(--muted); margin: -4px 0 6px; }
+.recipe-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+.recipe-actions .on { border-color: #d6336c; color: #d6336c; }
+.nutrition { font-size: 13px; background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+.cart-bar { position: sticky; bottom: 0; margin-top: 12px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); font-weight: 600; text-align: center; }
+.cart-bar.complete { border-color: var(--accent); color: var(--accent); }
+@media print { .cart-bar { display: none; } }
 #cityRow select { max-width: 200px; }
 .store-row { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 6px 0; border-bottom: 1px dashed var(--border); }
 .store-row:last-child { border-bottom: 0; }
