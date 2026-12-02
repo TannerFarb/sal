@@ -32,25 +32,25 @@
     o = o || {};
     PRODUCTS.push({
       id, en, he, cat, unit, pack, base: price,
-      w: !!o.w, t: o.t || [], k: o.k === undefined ? 2 : o.k, ctrl: !!o.ctrl,
+      w: !!o.w, pc: o.pc || 0, t: o.t || [], k: o.k === undefined ? 2 : o.k, ctrl: !!o.ctrl,
     });
   }
 
   // Produce (sold by weight, price per kg)
-  P('tomato',      'Tomatoes',        'עגבניות',      'produce', 'g', 1000, 7.9,  { w: 1 });
-  P('cucumber',    'Cucumbers',       'מלפפונים',     'produce', 'g', 1000, 6.9,  { w: 1 });
-  P('onion',       'Onions',          'בצל',          'produce', 'g', 1000, 4.9,  { w: 1 });
-  P('potato',      'Potatoes',        'תפוחי אדמה',   'produce', 'g', 1000, 4.9,  { w: 1 });
-  P('sweet_potato','Sweet potatoes',  'בטטה',         'produce', 'g', 1000, 8.9,  { w: 1 });
-  P('carrot',      'Carrots',         'גזר',          'produce', 'g', 1000, 4.9,  { w: 1 });
-  P('pepper',      'Bell peppers',    'פלפלים',       'produce', 'g', 1000, 12.9, { w: 1 });
-  P('eggplant',    'Eggplant',        'חצילים',       'produce', 'g', 1000, 7.9,  { w: 1 });
-  P('zucchini',    'Zucchini',        'קישואים',      'produce', 'g', 1000, 8.9,  { w: 1 });
-  P('lemon',       'Lemons',          'לימונים',      'produce', 'g', 1000, 9.9,  { w: 1 });
-  P('banana',      'Bananas',         'בננות',        'produce', 'g', 1000, 8.9,  { w: 1 });
-  P('apple',       'Apples',          'תפוחים',       'produce', 'g', 1000, 11.9, { w: 1 });
-  P('avocado',     'Avocado',         'אבוקדו',       'produce', 'g', 1000, 14.9, { w: 1 });
-  P('garlic',      'Garlic',          'שום',          'produce', 'g', 200, 6.9);
+  P('tomato',      'Tomatoes',        'עגבניות',      'produce', 'g', 1000, 7.9,  { w: 1, pc: 150 });
+  P('cucumber',    'Cucumbers',       'מלפפונים',     'produce', 'g', 1000, 6.9,  { w: 1, pc: 120 });
+  P('onion',       'Onions',          'בצל',          'produce', 'g', 1000, 4.9,  { w: 1, pc: 150 });
+  P('potato',      'Potatoes',        'תפוחי אדמה',   'produce', 'g', 1000, 4.9,  { w: 1, pc: 200 });
+  P('sweet_potato','Sweet potatoes',  'בטטה',         'produce', 'g', 1000, 8.9,  { w: 1, pc: 300 });
+  P('carrot',      'Carrots',         'גזר',          'produce', 'g', 1000, 4.9,  { w: 1, pc: 100 });
+  P('pepper',      'Bell peppers',    'פלפלים',       'produce', 'g', 1000, 12.9, { w: 1, pc: 180 });
+  P('eggplant',    'Eggplant',        'חצילים',       'produce', 'g', 1000, 7.9,  { w: 1, pc: 350 });
+  P('zucchini',    'Zucchini',        'קישואים',      'produce', 'g', 1000, 8.9,  { w: 1, pc: 200 });
+  P('lemon',       'Lemons',          'לימונים',      'produce', 'g', 1000, 9.9,  { w: 1, pc: 100 });
+  P('banana',      'Bananas',         'בננות',        'produce', 'g', 1000, 8.9,  { w: 1, pc: 130 });
+  P('apple',       'Apples',          'תפוחים',       'produce', 'g', 1000, 11.9, { w: 1, pc: 180 });
+  P('avocado',     'Avocado',         'אבוקדו',       'produce', 'g', 1000, 14.9, { w: 1, pc: 200 });
+  P('garlic',      'Garlic',          'שום',          'produce', 'g', 200, 6.9, { pc: 50 });
   P('parsley',     'Parsley',         'פטרוזיליה',    'produce', 'bunch', 1, 3.9);
   P('cilantro',    'Cilantro',        'כוסברה',       'produce', 'bunch', 1, 3.9);
   P('mushroom',    'Mushrooms',       'פטריות',       'produce', 'g', 250, 8.9);

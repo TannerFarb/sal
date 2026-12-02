@@ -45,6 +45,7 @@ def now_il():
         return dt.datetime.now().astimezone().isoformat(timespec='minutes')
 
 
+ONLINE_ONLY = re.compile(r'אינטרנט|אונליין|online|מרלו"?ג|www\.|https?:', re.I)
 MIN_MATCHED = 45  # a branch must stock at least this many of the recipe ingredients to be offered
 LOCALITIES_URL = 'https://data.gov.il/api/3/action/datastore_search?resource_id=5c78e9fa-c2e2-4771-93ff-7f400a12f7ba&limit=5000'
 
@@ -195,6 +196,8 @@ def write_catalogue(cat, locs, results, default_branches):
                 has = os.path.exists(path)
             if not has:
                 continue  # no usable price file: don't offer this branch
+            if ONLINE_ONLY.search(f"{b['name']} {b['address']}"):
+                continue  # online-order warehouses aren't stores people can walk into
             d = json.load(open(path, encoding='utf-8'))
             if len(d['prices']) < MIN_MATCHED:
                 continue  # pharmacies (Shufersal BE), kiosks and tiny express shops: not a full grocery

@@ -192,6 +192,7 @@
     form.querySelectorAll('[name=store]').forEach(el => { el.checked = !el.disabled && s.stores.includes(el.value); });
     form.querySelectorAll('[name=shopMode]').forEach(el => { el.checked = el.value === s.shopMode; });
     for (const m of SAL.MEALS) form['meal_' + m].checked = s.meals[m];
+    form.lightDinner.checked = !!s.lightDinner;
     form.querySelectorAll('[name=kosher]').forEach(el => { el.checked = el.value === s.kosher; });
     form.shabbat.checked = s.shabbat;
     form.diet.value = s.diet;
@@ -217,6 +218,7 @@
       stores: checkedVals('store'),
       shopMode: radio('shopMode') || 'split',
       meals: { breakfast: form.meal_breakfast.checked, lunch: form.meal_lunch.checked, dinner: form.meal_dinner.checked },
+      lightDinner: form.lightDinner.checked,
       kosher: radio('kosher') || 'none',
       shabbat: form.shabbat.checked,
       diet: form.diet.value,
@@ -238,6 +240,8 @@
     if (!(await ensurePrices(state.settings))) return;
     renderPriceSource();
     generate();
+    // On phones the results sit below the long settings form: bring them into view.
+    if (window.innerWidth < 900) $('#summary').scrollIntoView({ behavior: 'smooth', block: 'start' });
     const s = state.settings;
     track('plan-built', BR && BR.cities[s.city] ? (BR.cities[s.city].en || s.city) : 'default');
     track('kashrut', s.kosher);
@@ -286,9 +290,20 @@
       state.checked = {};
     }
     state.result = res;
+    dirty = false;
     save();
     render();
   }
+
+  // Changing a setting doesn't rebuild the plan until "Build my week" is pressed, so say so.
+  let dirty = false;
+  function markDirty() {
+    if (dirty || !state.result) return;
+    dirty = true;
+    render();
+  }
+  form.addEventListener('input', markDirty);
+  form.addEventListener('change', markDirty);
 
   // ---------- Render ----------
   function render() {
@@ -302,6 +317,12 @@
     renderPlan(r);
     renderList(r);
     renderStores(r);
+    document.querySelector('main').classList.toggle('stale', dirty);
+    if (dirty) {
+      $('#summary').insertAdjacentHTML('afterbegin',
+        `<div class="alert stale-note" style="grid-column:1/-1">${t('staleNote')} <button type="button" class="ghost" id="rebuild">${t('build')}</button></div>`);
+      $('#rebuild').onclick = () => form.requestSubmit();
+    }
   }
 
   function warningText(w) {
@@ -314,8 +335,14 @@
     const pct = s.budget ? Math.min(100, r.total / s.budget * 100) : 100;
     const uniq = new Set(r.slots.map(x => x.recipe)).size;
     const perPersonDay = r.total / s.people / 7;
-    const chosen = STORE[r.pricing.chosenStore];
-    const where = s.shopMode === 'single' && chosen ? (he() ? chosen.he : chosen.name) : t('bestMix', s.stores.length);
+    const used = [...new Set(r.pricing.lines.filter(l => !l.inPantry && !l.missing).map(l => l.store))];
+    const storeName = id => STORE[id] ? (he() ? STORE[id].he : STORE[id].name) : id;
+    const where = used.length === 1 ? storeName(used[0]) : t('bestMix', used.length);
+    const pr = r.pricing;
+    const whereSub = pr.splitAvoided
+      ? t('splitAvoided', { x: money(Math.max(0, pr.splitAvoided.saving)) })
+      : pr.splitSaving ? t('splitSaving', { x: money(pr.splitSaving) })
+      : pr.pantrySaved > 0 ? t('savingPantry', { x: money(pr.pantrySaved) }) : '&nbsp;';
     $('#summary').innerHTML = `
       ${r.warnings.map(w => `<div class="alert" style="grid-column:1/-1">${esc(warningText(w))}</div>`).join('')}
       ${r.overBudget ? `<div class="alert" style="grid-column:1/-1">${t('overBudget', { x: money(r.total - s.budget) })}</div>` : ''}
@@ -327,7 +354,7 @@
       </div>
       <div class="stat"><div class="label">${t('perPersonDay')}</div><div class="value">${money(perPersonDay)}</div><div class="sub">${t('peopleCount', s.people)}</div></div>
       <div class="stat"><div class="label">${t('mealsStat')}</div><div class="value">${r.slots.length}</div><div class="sub">${t('differentRecipes', uniq)}</div></div>
-      <div class="stat"><div class="label">${t('shopAt')}</div><div class="value" style="font-size:16px">${esc(where)}</div><div class="sub">${r.pricing.pantrySaved > 0 ? t('savingPantry', { x: money(r.pricing.pantrySaved) }) : '&nbsp;'}</div></div>`;
+      <div class="stat"><div class="label">${t('shopAt')}</div><div class="value" style="font-size:16px">${esc(where)}</div><div class="sub">${whereSub}</div></div>`;
   }
 
   function renderPlan(r) {
@@ -368,7 +395,8 @@
   }
 
   function buyText(p, l) {
-    return l.weighted ? fmtQty(p, l.qty) : `${l.packs} × ${fmtPack(p, l.packSize)}`;
+    if (l.weighted && l.pieces) return t('pieces', l.pieces, fmtQty(p, l.buyQty));
+    return l.weighted ? fmtQty(p, l.buyQty || l.qty) : `${l.packs} × ${fmtPack(p, l.packSize)}`;
   }
 
   function shoppingText(r) {
@@ -495,8 +523,8 @@
     $('#modalBody').innerHTML = `
       <h2>${esc(t('swapHeading', dayName(sl.day), mealLabel(sl.meal)))}</h2>
       <p class="meta">${esc(t('currently', { x: nameOf(RECIPE[sl.recipe]) }))}</p>
-      ${alts.length ? alts.map(a => `<button class="alt" data-pick="${a.recipe}">
-          <span>${withHint(RECIPE[a.recipe])}</span>
+      ${alts.length ? alts.map(a => `<button class="alt ${a.overRepeat ? 'over-repeat' : ''}" data-pick="${a.recipe}">
+          <span>${withHint(RECIPE[a.recipe])}${a.overRepeat ? `<small class="repeat-note">${esc(t('wouldRepeat', a.times))}</small>` : ''}</span>
           <span class="delta ${a.delta < -0.005 ? 'neg' : a.delta > 0.005 ? 'pos' : ''}"><bdi dir="ltr">${a.delta >= 0 ? '+' : '−'}${ils(Math.abs(a.delta))}</bdi></span>
         </button>`).join('') : `<p>${t('noAlternatives')}</p>`}`;
     $('#modalBody').querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {

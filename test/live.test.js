@@ -26,7 +26,8 @@ test('shopping lines use the real product pack size and shelf price', () => {
       if (!info || info.estimated || l.inPantry) continue;
       if (info.weighted) {
         assert(l.weighted, l.pid);
-        assert(Math.abs(l.cost - info.itemPrice * l.qty / 1000) < 0.01, l.pid);
+        assert(l.buyQty >= l.qty - 1e-9, l.pid);
+        assert(Math.abs(l.cost - info.itemPrice * l.buyQty / 1000) < 0.01, l.pid);
       } else {
         assert.strictEqual(l.packSize, info.itemSize, l.pid);
         assert.strictEqual(l.packs, Math.ceil(l.qty / info.itemSize - 1e-9), l.pid);
@@ -72,6 +73,52 @@ test('two challot per Shabbat meal', () => {
   assert.strictEqual(plan({ shabbat: true }).needs.challah, 4);
   assert.strictEqual(plan({ shabbat: true, meals: { breakfast: true, lunch: false, dinner: true } }).needs.challah, 2);
   assert.strictEqual(plan({ shabbat: true, people: 10 }).needs.challah, 6);
+});
+
+test('produce is bought in whole pieces', () => {
+  const r = plan({ people: 1, meals: { breakfast: false, lunch: false, dinner: true } });
+  for (const l of r.pricing.lines) {
+    const p = SAL.PRODUCT[l.pid];
+    if (!l.weighted || !p.pc) continue;
+    assert(Number.isInteger(l.pieces) && l.pieces >= 1, l.pid);
+    assert(Math.abs(l.buyQty - Math.max(l.qty, l.pieces * p.pc)) < 1e-6, l.pid);
+  }
+});
+
+test('stores are only split when it saves a meaningful amount', () => {
+  for (const people of [1, 2, 4, 8]) {
+    const r = plan({ people });
+    const used = new Set(r.pricing.lines.filter(l => !l.inPantry).map(l => l.store));
+    if (used.size > 1) assert(r.pricing.splitSaving >= Math.max(20, r.total * 0.05), `people=${people}`);
+  }
+});
+
+test('swap options that would break the repeat limit are flagged and listed last', () => {
+  const r = plan({ maxRepeat: 1 });
+  const alts = SAL.alternatives(r, 0);
+  const firstOver = alts.findIndex(a => a.overRepeat);
+  if (firstOver >= 0) assert(alts.slice(firstOver).every(a => a.overRepeat));
+  for (const a of alts) assert.strictEqual(a.overRepeat, a.times > 1);
+});
+
+test('swap deltas match the new total exactly', () => {
+  const r = plan({ people: 3 });
+  for (const a of SAL.alternatives(r, 4).slice(0, 5)) {
+    assert(Math.abs(SAL.replaceSlot(r, 4, a.recipe).total - r.total - a.delta) < 0.01);
+  }
+});
+
+test('kosher plans avoid a meat lunch followed by a dairy dinner', () => {
+  let bad = 0;
+  for (let i = 0; i < 4; i++) {
+    const r = plan({ kosher: 'kosher', lightDinner: true });
+    for (let d = 0; d < 7; d++) {
+      const l = r.slots.find(x => x.day === d && x.meal === 'lunch');
+      const n = r.slots.find(x => x.day === d && x.meal === 'dinner');
+      if (l && n && SAL.INFO[l.recipe].kosherType === 'meat' && SAL.INFO[n.recipe].kosherType === 'dairy') bad++;
+    }
+  }
+  assert.strictEqual(bad, 0);
 });
 
 test('Shabbat plan is off by default', () => {
