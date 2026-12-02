@@ -148,6 +148,7 @@ main.stale .week, main.stale .tabpanel table, main.stale .compare { opacity: .45
   .branch-select, select, input[type=number] { min-height: 40px; }
   td, th { padding: 7px 8px; }
 }
+.hint { display: block; color: var(--muted); font-size: 11px; margin-top: 6px; line-height: 1.35; }
 #cityRow select { max-width: 200px; }
 .store-row { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 6px 0; border-bottom: 1px dashed var(--border); }
 .store-row:last-child { border-bottom: 0; }

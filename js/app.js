@@ -63,7 +63,8 @@
   function kosherBadge(rid) {
     const info = INFO[rid];
     if (info.kosherLevel === 0) return `<span class="badge nk">${t('notKosher')}</span>`;
-    return `<span class="badge ${info.kosherType}">${t(info.kosherType)}</span>`;
+    const label = info.kosherType === 'parve' && info.tags.has('fish') ? t('parveFish') : t(info.kosherType);
+    return `<span class="badge ${info.kosherType}">${label}</span>`;
   }
   const mealLabel = m => t(m);
   const dayName = d => nameOf(DAYS[d]);

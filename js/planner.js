@@ -92,11 +92,12 @@
   function buildSlots(s) {
     const allowed = RECIPES.filter(r => recipeAllowed(r, s));
     const breakfasts = allowed.filter(r => r.meal === 'breakfast').map(r => r.id);
-    const mains = allowed.filter(r => r.meal === 'main').map(r => r.id);
+    // Shabbat-only dishes (cholent, hamin, kugel) are kept out of the weekday pool.
+    const mains = allowed.filter(r => r.meal === 'main' && !r.shabbatOnly).map(r => r.id);
     const noCookBreakfasts = allowed.filter(r => r.meal === 'breakfast' && r.noCook).map(r => r.id);
     const shabbatDinners = allowed.filter(r => r.shabbatDinner).map(r => r.id);
     const shabbatLunches = allowed.filter(r => r.shabbatLunch).map(r => r.id);
-    const quickMains = allowed.filter(r => r.meal === 'main' && r.time <= 30).map(r => r.id);
+    const quickMains = allowed.filter(r => r.meal === 'main' && !r.shabbatOnly && r.time <= 30).map(r => r.id);
 
     const slots = [];
     DAYS.forEach((d, day) => {

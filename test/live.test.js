@@ -89,7 +89,12 @@ test('stores are only split when it saves a meaningful amount', () => {
   for (const people of [1, 2, 4, 8]) {
     const r = plan({ people });
     const used = new Set(r.pricing.lines.filter(l => !l.inPantry).map(l => l.store));
-    if (used.size > 1) assert(r.pricing.splitSaving >= Math.max(20, r.total * 0.05), `people=${people}`);
+    if (used.size < 2) continue;
+    // A split is allowed when it saves enough, or when no single chain has real prices for everything.
+    const pr = r.pricing;
+    const best = Object.keys(pr.storeTotals).sort((a, b) =>
+      (pr.storeTotals[a].missing - pr.storeTotals[b].missing) || (pr.storeTotals[a].total - pr.storeTotals[b].total))[0];
+    assert(pr.storeTotals[best].missing > 0 || pr.splitSaving >= Math.max(20, r.total * 0.05), `people=${people}`);
   }
 });
 
@@ -119,6 +124,21 @@ test('kosher plans avoid a meat lunch followed by a dairy dinner', () => {
     }
   }
   assert.strictEqual(bad, 0);
+});
+
+test('Shabbat-only dishes (cholent, hamin, kugel) never appear on weekdays', () => {
+  for (let i = 0; i < 5; i++) {
+    const r = plan({ shabbat: i % 2 === 0, style: 'cheapest' });
+    for (const sl of r.slots) {
+      if (SAL.RECIPE[sl.recipe].shabbatOnly) assert(sl.day === 6 && sl.meal === 'lunch', `${sl.recipe} on day ${sl.day}`);
+    }
+  }
+});
+
+test('the new ingredients have real prices at the default branches', () => {
+  const missing = ['whole_chicken', 'ground_chicken', 'cottage', 'sweet_cream', 'peas_carrots', 'white_beans', 'split_peas', 'tomato_paste', 'thin_noodles', 'sugar']
+    .filter(pid => !SAL_DATA.STORES.some(s => INFO[pid][s.id] && !INFO[pid][s.id].estimated));
+  assert.deepStrictEqual(missing, []);
 });
 
 test('Shabbat plan is off by default', () => {
