@@ -14,5 +14,5 @@ window.SAL_CONFIG = {
     formId: '1FAIpQLScRmjxMYQqExU4nnuY6FHN0_ccRV6E03tmIwRQfn7KYkNH_Bg',
     fields: { rating: 'entry.2000789797', message: 'entry.33321411', contact: 'entry.40593275', context: 'entry.1735693909' },
   },
-  goatcounter: '',
+  goatcounter: 'sal-il',
 };
