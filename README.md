@@ -1,5 +1,7 @@
 # Sal (סל) — budget meal planner for Israeli supermarkets
 
+**Live app: https://sal-il.github.io** — prices refresh every morning (GitHub Actions → GitHub Pages).
+
 Pick a weekly budget, your stores, diet and kashrut level. Sal builds a 7-day meal plan
 (Sunday → Shabbat) with recipes, a shopping list split by store, and a price comparison
 across Israeli chains.
